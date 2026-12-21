@@ -9,3 +9,7 @@ __pycache__/
 *.log
 !resultados/**/*.log
 *.out
+
+# imagenes del informe (no se suben)
+informe/figuras/
+*.png
