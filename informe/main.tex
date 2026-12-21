@@ -1,0 +1,673 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{spanish.ldf}{\usepackage[spanish,es-noshorthands,es-tabla]{babel}}{\usepackage[english]{babel}}
+\IfFileExists{montserrat.sty}{\usepackage[light]{montserrat}}{\usepackage{helvet}\renewcommand{\familydefault}{\sfdefault}}
+\usepackage[top=2.5cm,bottom=2.5cm,left=3cm,right=3cm,headheight=1.4cm,headsep=0.6cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------- Formato (igual al de los APE anteriores) ----------------
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\captionsetup{labelfont=bf, labelsep=period, font=small, justification=centering}
+\setlist[itemize]{label=\textbullet, leftmargin=1.2cm}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\JustifyingParindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\IfFileExists{figuras/logo_unl.png}{\includegraphics[height=1.1cm]{figuras/logo_unl.png}}{}}
+\fancyhead[R]{\small FEIRNNR - Carrera de Computación}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\small\thepage}
+
+% Texto pendiente (en rojo): reemplazar con los datos reales
+\newcommand{\pend}[1]{\textcolor{red}{[#1]}}
+% Figura: si existe figuras/<archivo> la inserta; si no, dibuja un recuadro
+\newcommand{\figura}[3][0.85]{%
+  \begin{figure}[H]\centering
+  \IfFileExists{figuras/#2}{\includegraphics[width=#1\textwidth]{figuras/#2}}%
+  {\fbox{\parbox[c][3.5cm][c]{0.8\textwidth}{\centering\textcolor{red}{Subir captura:\\ \texttt{figuras/\detokenize{#2}}}}}}
+  \caption{#3}\end{figure}}
+
+\definecolor{fondo}{RGB}{247,247,247}
+\definecolor{verde}{RGB}{0,120,60}
+\lstset{
+  basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{fondo},
+  frame=single, breaklines=true, columns=fullflexible,
+  keywordstyle=\color{blue}\bfseries, commentstyle=\color{verde}\itshape,
+  stringstyle=\color{purple}, showstringspaces=false,
+  numbers=left, numberstyle=\tiny\color{gray},
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {●}{{$\bullet$}}1 {✖}{{$\times$}}1 {·}{{$\cdot$}}1
+}
+\lstdefinestyle{consola}{language=bash, numbers=none, keywordstyle=\color{black}}
+
+\begin{document}
+\justifying
+
+\begin{center}
+{\LARGE\bfseries Reporte Técnico de Actividades\\[2pt]
+Práctico-Experimentales \normalfont Nro. 008}
+\end{center}
+\vspace{0.2cm}
+
+% =====================================================================
+\section{Datos de Identificación del Estudiante y la Práctica}
+% =====================================================================
+{\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\bfseries}p{4.6cm}|X|}
+\hline
+Nombre del estudiante(s) & Mateo Rojas \\ \hline
+Asignatura & Sistemas distribuidos \\ \hline
+Ciclo & 6to \\ \hline
+Unidad & Dos \\ \hline
+Resultado de aprendizaje de la unidad & R3. Explica porque los sistemas no distribuidos pueden ser
+simultáneamente consistentes, disponible/válido, y tolerante a particiones, bajo los principios de
+solidaridad, transparencia, responsabilidad y honestidad. \\ \hline
+Práctica Nro. & 8 \\ \hline
+Título de la Práctica & Sincronización de Relojes en Sistemas Distribuidos: Algoritmos de Cristian,
+Berkeley, Lamport y Vectores de Tiempo \\ \hline
+Nombre del Docente & José O. Guamán Q. \\ \hline
+Fecha & 17 de noviembre de 2026 \newline 20 de noviembre de 2026 \\ \hline
+Horario & Martes 10h30 a 11h30 \newline Viernes 07h30 a 09h30 \\ \hline
+Lugar & Aula \\ \hline
+Tiempo planificado en el Sílabo & 3 horas \\ \hline
+\end{tabularx}
+}
+
+% =====================================================================
+\section{Objetivo(s) de la Práctica}
+% =====================================================================
+Implementar algoritmos de sincronización de relojes físicos (Cristian, Berkeley) y lógicos
+(Lamport, Vectores de Tiempo), analizando la latencia de red observada en Wireshark.
+
+\textbf{Objetivos específicos}
+\begin{itemize}
+  \item Comprender el problema de la sincronización.
+  \item Implementar Algoritmos Físicos (Tiempo Real).
+  \item Implementar Algoritmos Lógicos (Orden de Eventos).
+  \item Analizar latencia de red usando TCP y UDP.
+\end{itemize}
+
+% =====================================================================
+\section{Materiales y reactivos}
+% =====================================================================
+Guía práctica
+
+Software
+\begin{itemize}
+  \item Ubuntu (máquina anfitriona)
+  \item Oracle VirtualBox
+  \item Ubuntu Server 24.04 sin entorno gráfico (2 máquinas virtuales)
+  \item Python 3.x (librerías \texttt{socket}, \texttt{datetime}, \texttt{time}, \texttt{json}, \texttt{threading})
+  \item Wireshark y tcpdump
+  \item iproute2 (\texttt{tc netem})
+\end{itemize}
+
+Hardware
+\begin{itemize}
+  \item Computador anfitrión (16 GB de RAM)
+  \item Router de la red local (las VMs se conectan en modo bridge)
+\end{itemize}
+
+% =====================================================================
+\section{Procedimiento / Metodología}
+% =====================================================================
+
+La práctica se realizó de forma individual con tres máquinas: el computador anfitrión con
+Ubuntu, que hace de PC1 (servidor de tiempo y coordinador), y dos máquinas virtuales en
+VirtualBox, PC2 y PC3. Las VMs tienen Ubuntu Server 24.04 sin entorno gráfico, por lo que todo
+se trabajó desde la terminal. Se usó Linux en las tres máquinas para evitar los problemas de
+firewall que suelen aparecer en Windows.
+
+Las dos VMs se conectaron en \textbf{modo bridge}, así que se comportan como equipos más de la
+red local y reciben su IP del router por DHCP. Por esta razón no se usaron las IPs fijas de la
+guía (192.168.1.10--14): en la red de la casa esas direcciones podían estar ocupadas. Las IPs
+reales de cada máquina se guardaron en un archivo \texttt{nodos.json} que leen todos los
+programas.
+
+\begin{table}[H]
+\centering
+\caption{Máquinas utilizadas}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+\textbf{Nodo} & \textbf{Máquina} & \textbf{Rol} & \textbf{IP} & \textbf{Recursos} \\
+\midrule
+PC1 & Anfitrión (Ubuntu) & Servidor de tiempo / Coordinador & 192.168.1.18 & 16 GB RAM \\
+PC2 & VM \texttt{P8-PC2} (Ubuntu Server) & Cliente / Esclavo & 192.168.1.20 & 1 GB RAM, 1 CPU, disco 10 GB \\
+PC3 & VM \texttt{P8-PC3} (Ubuntu Server) & Cliente / Esclavo & 192.168.1.21 & 1 GB RAM, 1 CPU, disco 10 GB \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Fase 1: Preparación de la red}
+
+Las VMs se crearon a partir de la imagen \emph{cloud} oficial de Ubuntu Server 24.04, que
+viene sin entorno gráfico. La configuración inicial de cada una (nombre, usuario, paquetes
+\texttt{python3} y \texttt{tcpdump}, y la red) se hizo con \emph{cloud-init}, y todo el
+proceso quedó en el script \texttt{vms/montar\_vms.sh}, que usa \texttt{VBoxManage}:
+
+\begin{lstlisting}[style=consola]
+VBoxManage clonevm P8-base --snapshot base --options link --name P8-PC2 --register
+VBoxManage modifyvm P8-PC2 --memory 1024 --cpus 1 --nic1 bridged --bridgeadapter1 wlp2s0
+VBoxManage startvm P8-PC2 --type headless
+\end{lstlisting}
+
+Para poder desincronizar los relojes a propósito se desactivó la sincronización automática
+de hora. VirtualBox copia la hora del anfitrión y Ubuntu usa NTP, así que sin este paso el
+reloj se corrige solo:
+
+\begin{lstlisting}[style=consola]
+VBoxManage setextradata "P8-PC2" "VBoxInternal/Devices/VMMDev/0/Config/GetHostTimeDisabled" 1
+sudo timedatectl set-ntp false          # dentro de cada VM
+\end{lstlisting}
+
+En el anfitrión se abrieron los puertos de la práctica en el firewall
+(\texttt{sudo ufw allow 5000:5009/udp} y \texttt{/tcp}). Después se verificó la conectividad con
+\texttt{ping} entre las tres máquinas.
+
+\figura{vms_virtualbox.png}{Máquinas virtuales P8-PC2 y P8-PC3 en VirtualBox (modo bridge, sin entorno gráfico).}
+\figura{ping.png}{Prueba de conectividad con \texttt{ping} entre PC1, PC2 y PC3.}
+
+Como las tres máquinas están en el mismo equipo y la misma red, el RTT es muy bajo. Para que el
+efecto de la red se notara en Wireshark se agregó retardo y jitter con \texttt{tc netem} en
+PC3:
+
+\begin{lstlisting}[style=consola]
+sudo tc qdisc add dev lan0 root netem delay 40ms 15ms   # agregar
+sudo tc qdisc del dev lan0 root                         # quitar
+\end{lstlisting}
+
+\subsection{Programa \texttt{nodo.py} y panel en la terminal}
+
+Los cuatro algoritmos se programaron en un solo archivo, \texttt{nodo.py}, en Python 3 y solo con
+la librería estándar. Cada máquina ejecuta el mismo programa indicando su número de nodo y el
+algoritmo:
+
+\begin{lstlisting}[style=consola]
+python3 nodo.py --id 2 --alg cristian --offset -300 --deriva 3000
+\end{lstlisting}
+
+El parámetro \texttt{--offset} desfasa el reloj del nodo (por ejemplo, $-300$ s equivale a
+5 minutos de atraso) y \texttt{--deriva} hace que el reloj avance más rápido o más lento
+(3000 ppm son 3 ms de adelanto por cada segundo). Así se ve que el reloj se desvía solo y que
+el algoritmo lo vuelve a corregir. Con \texttt{--aplicar} los ajustes cambian también la hora
+del sistema operativo.
+
+Mientras se ejecuta, cada nodo muestra un panel que se actualiza cuatro veces por segundo con:
+\begin{itemize}
+  \item \textbf{NOW}: la hora del reloj del nodo, que avanza sola y cambia cuando el algoritmo la
+  ajusta, junto a la hora del sistema y la diferencia entre ambas.
+  \item El estado de los tres nodos: \textbf{ACTIVO} o \textbf{CAÍDO}, la hora que reporta cada
+  uno y su diferencia con el reloj propio.
+  \item El último resultado del algoritmo y los eventos más recientes.
+\end{itemize}
+
+Para saber qué nodos están activos, cada nodo envía un \emph{latido} (heartbeat) por UDP cada
+segundo al resto (puerto 5009). Si un nodo deja de recibir latidos de otro por más de
+5 s, lo marca como CAÍDO. Así, al apagar una VM, en las otras dos máquinas se ve el cambio
+y el algoritmo continúa solo con los nodos que siguen activos.
+
+Los mensajes viajan en JSON sin cifrar, por lo que en Wireshark se pueden leer los tiempos y
+relojes dentro del \emph{payload}. Cada algoritmo usa su propio puerto, y además de mostrarse en
+el panel todo queda guardado en \texttt{logs/<alg>\_PC<n>.log} y en un \texttt{.csv}.
+
+\begin{table}[H]
+\centering
+\caption{Puertos y filtros de captura usados}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+\textbf{Algoritmo} & \textbf{Transporte} & \textbf{Puerto} & \textbf{Filtro de Wireshark} \\
+\midrule
+Cristian & UDP y TCP & 5000 & \texttt{udp.port==5000 || tcp.port==5000} \\
+Berkeley & TCP & 5001 & \texttt{tcp.port==5001 \&\& tcp.len>0} \\
+Lamport & UDP & 5002 & \texttt{udp.port==5002} \\
+Vectores de tiempo & UDP & 5003 & \texttt{udp.port==5003} \\
+Latidos (estado de los nodos) & UDP & 5009 & \texttt{udp.port==5009} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+El tráfico se capturó al mismo tiempo en las tres máquinas con el script
+\texttt{vms/capturar.sh}, que ejecuta \texttt{tcpdump} en cada una y junta los archivos
+\texttt{.pcap} para analizarlos en Wireshark.
+
+\subsection{Fase 2: Algoritmo de Cristian}
+
+PC1 actúa como servidor de tiempo y PC2 y PC3 como clientes, con relojes desfasados
+($-300$ s y $+120$ s) y con deriva. Cada cliente se sincroniza cada 10 segundos: guarda su
+hora local antes de enviar la solicitud ($t_1$), recibe la hora del servidor ($t_2$) y guarda
+su hora local al recibir la respuesta ($t_3$). Con esos valores calcula:
+\begin{equation}
+RTT = t_3 - t_1, \qquad Delay = \frac{RTT}{2}, \qquad Nuevo\_Tiempo = t_2 + Delay
+\end{equation}
+
+El RTT se mide con \texttt{time.perf\_counter()}, un reloj monotónico que no se altera aunque
+cambie la hora del sistema. La prueba se hizo con UDP y con TCP (\texttt{--proto tcp}).
+
+\begin{lstlisting}[style=consola]
+python3 nodo.py --id 1 --alg cristian                              # PC1
+python3 nodo.py --id 2 --alg cristian --offset -300 --deriva 3000  # PC2
+python3 nodo.py --id 3 --alg cristian --offset 120 --deriva -2000  # PC3
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python]
+rtt = time.perf_counter() - p1
+t3 = t1 + rtt
+delay = rtt / 2
+nuevo = t2 + delay
+ajuste = nuevo - t3
+self.reloj.ajustar(ajuste)
+\end{lstlisting}
+
+\subsection{Fase 3: Algoritmo de Berkeley}
+
+En este caso ninguna máquina tiene la hora exacta: cada nodo arranca con un desfase distinto
+(PC1: 0 s, PC2: $+300$ s, PC3: $-180$ s). PC1 es el coordinador y cada 10 segundos hace una
+ronda:
+\begin{itemize}
+  \item Pide la hora a PC2 y PC3 al mismo tiempo (un hilo por nodo) y mide el RTT de cada respuesta.
+  \item Estima la hora de cada esclavo compensando la red ($T_i + RTT_i/2$) y calcula su
+  diferencia $d_i$ respecto a su propio reloj ($d_1 = 0$).
+  \item Calcula el promedio de los relojes que respondieron, $\bar{d} = \frac{1}{n}\sum d_i$.
+  \item Envía a cada esclavo ``ajusta tu reloj sumando X segundos'', con $X_i = \bar{d} - d_i$,
+  y él mismo se ajusta $\bar{d}$.
+\end{itemize}
+
+Se envía un ajuste relativo y no una hora absoluta, para que el tiempo que tarda en llegar la
+orden no afecte el resultado. Si un esclavo no responde en 1.5 s, se excluye del promedio de esa
+ronda.
+
+\begin{lstlisting}[style=consola]
+python3 nodo.py --id 1 --alg berkeley                              # PC1
+python3 nodo.py --id 2 --alg berkeley --offset 300 --deriva 3000   # PC2
+python3 nodo.py --id 3 --alg berkeley --offset -180                # PC3
+\end{lstlisting}
+
+\subsection{Fase 4: Relojes lógicos de Lamport}
+
+Se implementó un chat entre los tres nodos sobre UDP. Cada nodo inicia con su contador en 0 y
+cada pocos segundos envía un mensaje a otro nodo activo elegido al azar, y de vez en cuando
+registra un evento local. Las reglas son las de la guía: al enviar se incrementa el contador
+en 1 y se envía \texttt{(Mi\_Contador, Texto)}; al recibir se actualiza con
+\[ Mi\_Contador = \max(Mi\_Contador,\ Contador\_Recibido) + 1 \]
+
+\begin{lstlisting}[language=Python]
+with self.lock:
+    antes = self.L
+    self.L = max(self.L, m["L"]) + 1
+\end{lstlisting}
+
+\subsection{Fase 5: Vectores de tiempo}
+
+Cada nodo mantiene un vector con una posición por máquina, $[0,0,0]$. En un evento local
+incrementa su propia posición; al enviar, incrementa su posición y envía una copia del vector;
+y al recibir un vector $V$ teniendo $W$, actualiza $W[i] = \max(W[i], V[i])$ para cada componente
+y luego incrementa su posición. Dos vectores se comparan con el orden parcial: $A \rightarrow B$
+si $A[i] \le B[i]$ en todas las posiciones, y si ninguno es menor o igual que el otro, los eventos
+son concurrentes ($A \parallel B$). Cada vez que PC3 recibe un mensaje, lo compara con el anterior
+y muestra en el panel si son concurrentes.
+
+Para la prueba de la guía se usó la opción \texttt{--escenario}: al inicio PC2 envía un mensaje a
+PC3 y, mientras viaja, PC1 hace un evento local y envía otro mensaje a PC3.
+
+\begin{lstlisting}[style=consola]
+python3 nodo.py --id 3 --alg vectores --escenario     # igual en PC1 y PC2 con su --id
+\end{lstlisting}
+
+\subsection{Prueba de caída de un nodo}
+
+Con Berkeley en marcha se apagó la VM PC3 de golpe con
+\texttt{VBoxManage controlvm P8-PC3 poweroff}, que equivale a desconectarle la corriente, y se
+observó qué pasaba en PC1 y PC2. A los 30 s se volvió a encender para ver si se reincorporaba. Las
+pruebas finales de Berkeley, Lamport, Vectores, Cristian con jitter y la caída se ejecutaron en
+secuencia con el script \texttt{vms/todo.sh}, que arranca los nodos, captura el tráfico en las tres
+máquinas y junta los registros.
+
+% =====================================================================
+\section{Resultados}
+% =====================================================================
+
+\begin{itemize}
+  \item \textbf{Código funcional y trazas de red:} el programa \texttt{nodo.py} con los cuatro
+  algoritmos y las capturas \texttt{.pcap} de cada uno están en el repositorio:
+  \pend{enlace al repositorio Git}.
+\end{itemize}
+
+\subsection{Algoritmo de Cristian}
+
+\figura{cristian_paneles.png}{Paneles de PC1, PC2 y PC3 con Cristian: la hora NOW de los clientes se corrige en cada sincronización.}
+\figura{cristian_wireshark.png}{Captura de Cristian en Wireshark (UDP, puerto 5000): solicitud y respuesta con el valor de \texttt{t2} en el payload.}
+\figura{cristian_tcp.png}{Cristian sobre TCP: además de la solicitud y la respuesta aparecen el handshake, los ACK y el cierre de la conexión.}
+
+\begin{table}[H]
+\centering
+\caption{Resultados del algoritmo de Cristian (UDP)}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Cliente} & \textbf{Desfase inicial} & \textbf{RTT código (ms)} & \textbf{RTT Wireshark (ms)} & \textbf{Primer ajuste (s)} & \textbf{Ajuste en rondas siguientes (ms)} \\
+\midrule
+PC2 & $-300$ s & 0.49--0.98 & 0.34--0.53 & $\approx +300$ & $\approx -30$ \\
+PC3 & $+120$ s & 0.42--1.78 & 0.24--0.53 & $-119.984$ & $\approx +20$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Con los tiempos de Wireshark en PC2, una solicitud salió a las 12:48:15.997934 y su respuesta llegó
+a las 12:48:15.998269, por lo que $RTT_{WS}=0.335$ ms y $Delay=0.168$ ms. Para esa misma ronda el
+programa calculó un RTT de 0.485 ms. En promedio, el RTT del programa fue unos 0.2 ms mayor que el de
+Wireshark (0.45 ms en Wireshark para PC2). La diferencia se debe a que Wireshark marca el tiempo cuando el paquete pasa
+por la interfaz de red, mientras que el programa toma $t_1$ y $t_3$ en la aplicación. Después del
+primer ajuste, los siguientes fueron de unos $-30$ ms en PC2 y $+20$ ms en PC3, que es justo la
+deriva acumulada en 10 s: $3000\ \text{ppm} \times 10\ \text{s} = 30$ ms y
+$2000\ \text{ppm} \times 10\ \text{s} = 20$ ms. Con \texttt{netem} activo en PC3 (40 ms $\pm$ 15 ms), su RTT subió a valores entre 27 y 55 ms y el ajuste pasó a variar entre $-10$ y $+16$ ms en cada ronda (Figura~\ref{fig:jitter}).
+
+Con TCP, cada sincronización generó 10 paquetes en lugar de 2: el \emph{handshake}
+(SYN, SYN-ACK, ACK), la solicitud y la respuesta con sus ACK, y el cierre (FIN-ACK, FIN-ACK, ACK).
+Toda la conexión duró 0.83 ms, pero el programa toma $t_1$ después de conectarse, así que el
+\emph{handshake} no entra en el RTT: entre la solicitud y la respuesta pasaron solo 0.168 ms.
+
+\subsection{Algoritmo de Berkeley}
+
+\figura{berkeley_paneles.png}{Paneles con Berkeley: el coordinador muestra las diferencias de cada nodo y el promedio de la ronda.}
+\figura{berkeley_wireshark.png}{Flujo de Berkeley en Wireshark: solicitud del maestro, respuestas de los esclavos y envío del ajuste.\label{fig:berkws}}
+
+\begin{table}[H]
+\centering
+\caption{Primera ronda del algoritmo de Berkeley}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{PC} & \textbf{Desfase inicial} & \textbf{RTT (ms)} & \textbf{Diferencia $d_i$ (s)} & \textbf{Ajuste $X_i$ (s)} \\
+\midrule
+PC1 & 0 s & -- & 0 & $+39.992$ \\
+PC2 & $+300$ s & 1.4 & $+300.013$ & $-260.021$ \\
+PC3 & $-180$ s & 29.6 & $-180.036$ & $+220.028$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+El promedio de la primera ronda fue $\bar{d} = (0 + 300.013 - 180.036)/3 = +39.992$ s, así que
+los tres relojes terminaron unos 40 s adelantados respecto a la hora del sistema: Berkeley no busca
+la hora real, sino que todos coincidan. En la segunda ronda las diferencias ya eran de $+30$ ms en
+PC2 (su deriva de 3000 ppm en 10 s) y $-7$ ms en PC3. La respuesta de PC3, con \texttt{netem}, tuvo
+un RTT de 29.6 ms frente a 1.4 ms de PC2, pero su diferencia no se vio afectada porque el maestro
+compensa cada lectura con $RTT_i/2$. En la captura de Wireshark (Figura~\ref{fig:berkws}) se ve el
+mismo efecto desde la conexión: el \texttt{[SYN, ACK]} de PC2 llegó a los 0.3 ms y el de PC3 a los
+31 ms.
+
+\subsection{Relojes lógicos de Lamport}
+
+\figura{lamport_paneles.png}{Registro de PC1 con Lamport: cada recepción aplica $L=\max(L, L_{msg})+1$.}
+\figura{lamport_wireshark.png}{Paquete UDP del chat: en el payload viaja el valor \texttt{"L"} junto al texto.}
+
+En el registro se observó que, cuando un nodo recibe un mensaje con un contador mayor al suyo, su
+valor salta a $L_{recibido}+1$. Por ejemplo, PC1 tenía $L=1$ y recibió un mensaje de PC3 con $L=6$,
+así que su contador pasó a $\max(1,6)+1=7$. La propiedad de causalidad se cumple: si el evento A pasó
+antes que B, el tiempo lógico de A es menor que el de B. Lo contrario no siempre es cierto: en la
+captura, PC1 envió un mensaje con $L=8$ a las 13:15:14.520 y PC3 envió otro con $L=7$ a las
+13:15:16.046. El de PC3 tiene un valor menor aunque ocurrió después, porque los dos eventos son
+concurrentes y Lamport no lo puede distinguir.
+
+\subsection{Vectores de tiempo}
+
+\figura{vectores_paneles.png}{Mensajes del puerto 5003 capturados con \texttt{tcpdump}: cada uno lleva el vector completo de su nodo.}
+\figura{vectores_wireshark.png}{Payload de los paquetes de PC2 y PC1 hacia PC3 con el vector completo.}
+
+\begin{table}[H]
+\centering
+\caption{Vectores del escenario de concurrencia}
+\begin{tabular}{lll}
+\toprule
+\textbf{Evento} & \textbf{Vector} & \textbf{Observación} \\
+\midrule
+PC1 envía a PC3 (13:15:48.649) & $[2,0,0]$ & antes hizo un evento local \\
+PC2 envía a PC3 (13:15:53.189) & $[0,1,0]$ & no conocía ningún evento de PC1 \\
+PC1 envía a PC2 (13:15:59.590) & $[3,0,0]$ & \\
+PC2 envía a PC1 (13:16:03.625) & $[3,4,2]$ & ya conoce eventos de PC1 y PC3 \\
+\midrule
+\multicolumn{3}{l}{$[2,0,0] \parallel [0,1,0]$ $\Rightarrow$ eventos \textbf{concurrentes}} \\
+\multicolumn{3}{l}{$[3,0,0] \rightarrow [3,4,2]$ $\Rightarrow$ el envío de PC1 ocurrió \textbf{antes} (causalidad)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En Wireshark el mensaje de PC1 aparece primero en la columna \emph{Time}, pero al comparar
+los vectores ninguno es menor o igual que el otro en todas las posiciones, así que no existe
+relación causal entre ambos envíos.
+
+\subsection{Caída de un nodo}
+
+\figura{caida_nodo.png}{Log de PC1 durante la prueba: al apagar la VM PC3 se marca como CAÍDO y Berkeley continúa con PC1 y PC2.\label{fig:caida}}
+
+La VM PC3 se apagó a las 13:18:05 y 4.8 segundos después PC1 la marcó como CAÍDO, al no recibir
+sus latidos durante 5 s (Figura~\ref{fig:caida}). En
+Cristian, PC2 siguió sincronizándose sin problema porque solo depende del servidor. En Berkeley,
+el coordinador excluyó a PC3 del promedio y siguió haciendo rondas con dos relojes. En Lamport y
+Vectores, los nodos dejaron de enviarle mensajes y el chat continuó entre PC1 y PC2; en los
+vectores la posición de PC3 quedó fija hasta que volvió. Al encender de nuevo la VM, PC3 volvió a
+aparecer como ACTIVO en los paneles.
+
+\subsection{Análisis comparativo y latencia}
+
+\figura{io_graph.png}{RTT y ajuste de cada sincronización de PC3 con retardo y jitter (\texttt{netem}), a partir del registro de \texttt{nodo.py}.\label{fig:jitter}}
+
+Sin simulación, el RTT entre las máquinas fue de 0.2 a 0.5 ms en Wireshark. Con \texttt{netem}
+en PC3 el RTT pasó a estar entre 27 y 55 ms, y hubo un pico de 1364 ms en una de las 29
+sincronizaciones. En esa ronda el ajuste calculado fue de $-647$ ms y en la siguiente el reloj se
+corrigió con $+651$ ms: el pico de red se convirtió directamente en un error del reloj.
+
+\begin{table}[H]
+\centering
+\caption{Comparación de los cuatro algoritmos}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.7cm} >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Algoritmo} & \textbf{Tipo} & \textbf{Arquitectura} & \textbf{Mensajes por ronda ($n=3$)} & \textbf{Impacto de la Latencia de Red (observado en Wireshark)} \\
+\midrule
+Cristian & Físico & Cliente--servidor & 2 por cliente en UDP (4 en total); en TCP se suman handshake, ACK y cierre & Alto: el ajuste depende de $RTT/2$; si la ida y la vuelta no tardan lo mismo, o hay jitter, el error crece. \\
+Berkeley & Físico & Maestro--esclavos & $3(n-1)=6$ de aplicación (8 con los ACK de nuestra versión) & Medio: las respuestas llegan en distinto momento según la latencia de cada esclavo, pero se compensa con $RTT_i/2$ y se envía un ajuste relativo. \\
+Lamport & Lógico & Par a par & 1 por mensaje & Ninguno sobre el resultado: la latencia cambia el orden de llegada, pero el contador mantiene la causalidad. \\
+Vectores & Lógico & Par a par & 1 por mensaje, con $n$ enteros en el payload & Ninguno sobre la causalidad; el paquete crece con el número de nodos y permite detectar concurrencia. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Preguntas de Control}
+% =====================================================================
+
+\begin{itemize}
+\item \textbf{Al observar las capturas de Wireshark, ¿el tiempo en el que la tarjeta de red
+recibe un paquete es el mismo tiempo en el que la aplicación procesa el mensaje? ¿Qué ocurre
+en el medio?}
+
+No. Wireshark registra el momento en que el paquete pasa por la interfaz de red. Después el
+paquete todavía atraviesa la pila TCP/IP, espera en el búfer del socket y la aplicación tiene
+que ser planificada por el sistema operativo para leerlo y decodificar el JSON. Esos retrasos
+de cola y de planificación cambian en cada paquete. Además, el reloj de cada máquina tiene
+\emph{clock drift}, es decir, no avanza exactamente al mismo ritmo que el de las otras. Por
+eso el RTT calculado por el programa siempre resulta un poco mayor que el de Wireshark.
+
+\item \textbf{¿Por qué es necesario sincronizar relojes en un sistema distribuido si la red
+entrega los paquetes con tiempos tan irregulares?}
+
+Porque en un sistema distribuido no existe un reloj global: cada nodo tiene el suyo y se va
+desviando con el tiempo, como se vio en el panel con la deriva. Sin sincronización no se
+pueden ordenar eventos de distintas máquinas, comparar logs, saber cuál es la versión más
+reciente de un dato o controlar la expiración de tokens y certificados. Como la latencia es
+irregular, tampoco se puede suponer que lo que llegó primero ocurrió primero; los algoritmos
+físicos estiman y compensan ese retraso, y los lógicos ordenan los eventos sin depender de él.
+
+\item \textbf{Abra la captura del algoritmo de Cristian. Tomando los timestamps exactos de
+Wireshark, calcule el RTT. ¿Coincide con el ajuste que hizo su código? ¿Qué supuesto asume
+Cristian sobre la latencia de ida vs.\ vuelta?}
+
+Filtrando \texttt{udp.port==5000} en la captura de PC2, la solicitud salió a las
+12:48:15.997934 y la respuesta llegó a las 12:48:15.998269, por lo que $RTT_{WS}=0.335$ ms, mientras
+que el programa calculó 0.485 ms. El ajuste prácticamente coincide: la diferencia de 0.15 ms en el
+RTT se divide para dos, así que cambia el ajuste en apenas 0.075 ms, frente a los 30 ms que se
+corrigen por la deriva en cada ronda. Cristian supone que la latencia de ida es igual a la de vuelta (red simétrica)
+y por eso usa $RTT/2$; si no es así, el error puede llegar hasta $\pm RTT/2$.
+
+\item \textbf{En Berkeley, si un esclavo tiene una conexión más lenta, ¿su timestamp llegará
+``atrasado''? ¿Cómo evita el algoritmo que este retraso sea interpretado como un retraso de su
+reloj físico?}
+
+Sí. Cuando la respuesta de un esclavo lento llega al maestro ya pasó más tiempo, por lo que la
+hora que trae parece atrasada. Berkeley lo evita midiendo el RTT de cada esclavo y sumando
+$RTT_i/2$ a la hora recibida antes de calcular la diferencia, como en Cristian. Además puede
+descartar lecturas con diferencias demasiado grandes (promedio tolerante a fallos) y envía un
+ajuste relativo en lugar de una hora absoluta. En la prueba, PC3 con \texttt{netem} tuvo un RTT
+de 29.6 a 44 ms (frente a 1.4 ms de PC2) y aun así quedó sincronizado, con una diferencia de
+$-7$ ms en la ronda siguiente.
+
+\item \textbf{En la captura de Vectores de Tiempo, identifique dos paquetes concurrentes.
+¿Por qué, si observa solo la columna ``Time'', un paquete llegó antes que el otro, pero
+lógicamente son concurrentes?}
+
+Los paquetes concurrentes fueron el de PC1 hacia PC3 con $[2,0,0]$ (13:15:48.649) y el de PC2 hacia
+PC3 con $[0,1,0]$ (13:15:53.189). La
+columna \emph{Time} solo indica cuándo llegó cada paquete al punto de captura, lo cual depende de
+la latencia de cada camino. Lógicamente son concurrentes porque PC1 y PC2 no se comunicaron
+antes de enviar: ninguno conocía el evento del otro, por eso ninguno de los vectores es menor o
+igual que el otro en todas sus componentes.
+
+\item \textbf{Si implementamos Lamport, en Wireshark solo veríamos un entero viajando en el
+mensaje. ¿Qué información crítica se pierde en comparación con el vector de enteros?}
+
+Con Lamport se garantiza que si $A \rightarrow B$ entonces $L(A) < L(B)$, pero no lo contrario:
+un valor menor no significa que el evento haya ocurrido antes. Se pierde la información de
+cuántos eventos de cada proceso conoce el emisor, por lo que no se puede detectar concurrencia.
+El vector sí permite decidir si $A \rightarrow B$, $B \rightarrow A$ o $A \parallel B$.
+
+\item \textbf{Utilice Statistics $\rightarrow$ IO Graph en sus capturas con tráfico simulado.
+¿Observa picos en la latencia? ¿Cómo afectaría un pico de jitter al cálculo de Cristian?}
+
+Sí. Con \texttt{netem} el RTT de PC3 varió entre 27 y 55 ms, con un pico de 1364 ms. Un pico de
+jitter aumenta el RTT de esa solicitud, normalmente de forma asimétrica, y como Cristian usa $RTT/2$
+el ajuste queda con un error de hasta la mitad del RTT. Eso se vio en la prueba: en la sincronización
+con el pico el reloj se ajustó $-647$ ms de forma errónea, y en la siguiente tuvo que corregirse
+$+651$ ms. Para reducirlo conviene hacer varias solicitudes y
+quedarse con la de menor RTT, o descartar las que superen un umbral, como hace NTP.
+
+\item \textbf{¿Es posible calcular el RTT en Lamport o Vectores de Tiempo observando
+Wireshark? ¿Tiene sentido hablar de RTT para estos algoritmos? Justifique.}
+
+Se podría medir el tiempo entre un mensaje y una respuesta, pero en el chat los mensajes son de
+una sola vía y no hay pares solicitud--respuesta, así que no existe un RTT natural. Tampoco tiene
+mucho sentido, porque los relojes lógicos sirven para ordenar los eventos por causalidad y no
+para saber la hora real. Sus reglas mantienen ese orden sin importar cuánto tarde un mensaje.
+
+\item \textbf{Desde la perspectiva de la red, ¿qué algoritmo genera más tráfico y por qué?
+(Cristian vs.\ Berkeley)}
+
+Por ronda, Berkeley: el maestro envía una solicitud a cada esclavo, recibe $n-1$ respuestas y
+luego envía $n-1$ ajustes, es decir $3(n-1)=6$ mensajes con tres nodos (8 en esta versión, que
+confirma cada ajuste), todos concentrados en el coordinador y sobre TCP. En Cristian con UDP cada
+cliente genera solo 2 paquetes por sincronización ($2(n-1)=4$ en total); con TCP, en cambio, la
+captura mostró 10 paquetes por sincronización, porque se suman el handshake, los ACK y el cierre
+de cada conexión.
+
+\item \textbf{Si tuviera que depurar un sistema distribuido en producción donde los nodos
+pierden la sincronización, ¿cómo combinaría los logs de su aplicación con las capturas de
+Wireshark?}
+
+Primero revisaría los logs de la aplicación con sus relojes físicos y lógicos para encontrar
+dónde se rompe el orden o qué nodo se desvía. Luego, con Wireshark o \texttt{tcpdump} en los
+nodos sospechosos, verificaría si los mensajes de sincronización llegan, cuánto RTT tienen, si
+hay retransmisiones, pérdidas o picos de jitter, y si los valores del payload coinciden con los
+del log. Si el RTT es alto o asimétrico el problema es de la red; si la red está bien pero el
+reloj sigue desviándose, el problema es del nodo (drift, NTP desactivado, VM pausada o caída).
+\end{itemize}
+
+% =====================================================================
+\section{Conclusiones}
+% =====================================================================
+
+En conclusión, se comprendió el problema de la sincronización en un sistema distribuido: al no
+existir un reloj global, cada nodo se desvía y la red entrega los mensajes con retrasos
+variables. Con dos máquinas virtuales en modo bridge y el anfitrión se reprodujo el escenario de
+la práctica, y el panel en la terminal permitió ver en vivo cómo cambia la hora de cada nodo.
+
+En los algoritmos físicos, Cristian mostró que la precisión del ajuste depende directamente del
+RTT y del supuesto de que la red es simétrica; después de la primera corrección, los ajustes
+solo compensaban la deriva acumulada entre rondas. Berkeley logró que los tres relojes quedaran
+en el promedio sin una fuente de hora exacta, y la compensación con $RTT_i/2$ evitó que el nodo
+con más latencia se interpretara como un reloj atrasado, aunque genera más tráfico y depende del
+coordinador.
+
+En los algoritmos lógicos, Lamport mantuvo la causalidad de los mensajes del chat, pero un solo
+entero no permite detectar eventos concurrentes. Los vectores de tiempo sí lo permiten, a costa
+de enviar un vector de $n$ enteros en cada mensaje.
+
+Al apagar una máquina virtual, los otros nodos la detectaron como caída por la falta de latidos y
+los algoritmos siguieron funcionando con los nodos restantes. Finalmente, en Wireshark se observó
+que el momento en que llega un paquete no coincide con el momento en que la aplicación lo procesa,
+y que el orden de llegada de los paquetes no siempre es el orden en que ocurrieron los eventos.
+
+% =====================================================================
+\section{Declaración de IA}
+% =====================================================================
+
+Para el desarrollo de esta práctica se utilizó Claude (Anthropic) como herramienta de apoyo
+académico y técnico. Se usó para generar una base del programa en Python con los cuatro
+algoritmos y el panel en la terminal, preparar los scripts de creación de las máquinas virtuales
+y de captura, aclarar el funcionamiento de los algoritmos de Cristian, Berkeley, Lamport y
+vectores de tiempo, y apoyar la redacción del informe. La configuración de las máquinas
+virtuales, la ejecución de las pruebas, las capturas en Wireshark y la verificación de los
+resultados fueron responsabilidad del estudiante.
+
+\textbf{Prompt utilizado:}
+
+``Hazme esa práctica (Guía APE 8 de Sistemas Distribuidos: sincronización de relojes con
+Cristian, Berkeley, Lamport y vectores de tiempo) con máquinas virtuales: el anfitrión y dos VMs
+Linux sin entorno gráfico en modo bridge. La consola debe mostrar la hora (NOW) actualizándose y
+qué pasa con los otros nodos cuando se apaga una VM. El informe hazlo en Overleaf con el formato
+del APE 6.''
+
+% =====================================================================
+\section{Bibliografía / Referencias}
+% =====================================================================
+\begin{itemize}
+\item Semana 8. Guamán, José. 2026.
+\item van Steen, M. y Tanenbaum, A. S. (2023). \emph{Distributed Systems} (4.ª ed.). distributed-systems.net.
+\item Coulouris, G., Dollimore, J., Kindberg, T. y Blair, G. (2012). \emph{Distributed Systems: Concepts and Design} (5.ª ed.). Addison-Wesley.
+\item Cristian, F. (1989). Probabilistic clock synchronization. \emph{Distributed Computing}, 3(3), 146--158.
+\item Gusella, R. y Zatti, S. (1989). The accuracy of the clock synchronization achieved by TEMPO in Berkeley UNIX 4.3BSD. \emph{IEEE Transactions on Software Engineering}, 15(7), 847--853.
+\item Lamport, L. (1978). Time, clocks, and the ordering of events in a distributed system. \emph{Communications of the ACM}, 21(7), 558--565.
+\item Mattern, F. (1989). Virtual time and global states of distributed systems. En \emph{Parallel and Distributed Algorithms} (pp. 215--226). North-Holland.
+\item Wireshark Foundation. \emph{Wireshark User's Guide}. \url{https://www.wireshark.org/docs/wsug_html_chunked/}
+\end{itemize}
+
+% =====================================================================
+\section{Anexos}
+% =====================================================================
+\textbf{Repositorio:} \pend{enlace a Git} \qquad \textbf{Video de explicación:} \pend{enlace al video}
+
+\subsection{nodo.py}
+\lstinputlisting[language=Python]{codigo/nodo.py}
+
+\end{document}

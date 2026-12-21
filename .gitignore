@@ -1,0 +1,11 @@
+# clave SSH privada de las VMs y discos/imagenes (no se suben)
+vms/clave_vms
+vms/clave_vms.pub
+vms/datos/
+vms/config.env
+codigo/logs/
+__pycache__/
+*.aux
+*.log
+!resultados/**/*.log
+*.out
