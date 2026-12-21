@@ -8,8 +8,6 @@ en tres máquinas: un anfitrión Ubuntu (PC1) y dos máquinas virtuales Ubuntu S
 (PC2 y PC3) conectadas en modo *bridge*. Cada nodo muestra en la terminal un panel en vivo con la hora
 **NOW**, el estado de los tres nodos (ACTIVO / CAÍDO) y los eventos del algoritmo.
 
-📄 Informe: [`informe/Informe_Practica8.pdf`](informe/Informe_Practica8.pdf) (fuente LaTeX en `informe/main.tex`)
-
 ## Estructura
 
 | Carpeta | Contenido |
@@ -20,7 +18,6 @@ en tres máquinas: un anfitrión Ubuntu (PC1) y dos máquinas virtuales Ubuntu S
 | `vms/capturar.sh` | Captura con `tcpdump` en las 3 máquinas a la vez |
 | `vms/todo.sh` | Ejecuta automáticamente Berkeley, Lamport, Vectores, Cristian con jitter y la caída de un nodo |
 | `resultados/` | Capturas `.pcap` y logs de las pruebas |
-| `informe/` | Informe en LaTeX (formato APE), figuras y PDF |
 
 ## Uso
 

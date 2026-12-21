@@ -13,3 +13,4 @@ __pycache__/
 # imagenes del informe (no se suben)
 informe/figuras/
 *.png
+informe/
